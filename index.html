@@ -1,15 +1,30 @@
 <!doctype html>
-<html lang="en"><head><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172e4c"><title>Sheena &amp; Carrel · Wedding desk</title><link rel="stylesheet" href="./style.css"><script src="./app.js" defer></script></head><body>
+<html lang="en"><head><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172e4c"><title>Sheena &amp; Carrel · Wedding desk</title><link rel="stylesheet" href="./style.css?v=2"><script src="./app.js?v=2" defer></script></head><body>
 <header class="stationery">
   <div class="brand"><strong>Sheena <i>&amp;</i> Carrel</strong><small>Wedding day</small></div>
 </header>
-<main><p id="startup" role="status">Opening seating…</p>
-<section id="publicPlan">
-  <div class="mast"><h1 id="publicTitle">Provisional seating</h1></div>
+<main><p id="startup" role="status">Opening the wedding desk…</p>
+<section id="publicPlan" hidden>
+  <div class="mast"><h1 id="publicTitle">Reception seating</h1></div>
   <div class="tablegrid" id="publicTables"></div>
 </section>
-<p class="live"><a href="https://sheena-carrel-wedding-desk.kiraricontentstudio.chatgpt.site/?view=seating">View live seating totals</a></p>
-</main>
+<div id="desk" hidden>
+<nav aria-label="Wedding desk">
+  <button data-page="Ceremony">Ceremony</button>
+  <button data-page="Reception">Reception</button>
+  <button data-page="Directory">Guest directory</button>
+  <button data-page="Seating">Seating</button>
+</nav>
+<section class="mast">
+  <div><h1 id="title"></h1><p id="role"></p></div>
+  <div class="totals"><p id="summary"></p><progress id="progress" aria-label="Guests checked in"></progress></div>
+</section>
+<section class="controls">
+  <label class="searchbox"><span id="searchLabel">Find a guest</span><input type="search" id="search" placeholder="Search by guest name" autocomplete="off"></label>
+  <div id="filters"></div>
+</section>
+<div id="notice" role="status"></div><div id="selection" aria-live="polite"></div><div id="list"></div><details id="manage"><summary>Roster &amp; seating review</summary><label for="upload">Refresh from the guest tab (.csv)</label><input id="upload" type="file" accept=".csv,text/csv"><button id="import">Import roster</button><p id="importStatus" role="status"></p><div id="issues"></div></details>
+</div></main>
 <dialog id="floorPlan" aria-labelledby="planTitle" aria-describedby="planNote">
   <header class="plan-head"><h2 id="planTitle">Floor plan</h2><form method="dialog"><button autofocus>Close</button></form></header>
   <div class="plan-body"><p id="planNote">Draft arrangement · Venue positions are pending.</p>

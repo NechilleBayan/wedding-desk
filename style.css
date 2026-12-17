@@ -118,5 +118,3 @@ button.assignment{font-weight:650;text-decoration:underline;text-underline-offse
 .plan-seat.long[aria-pressed=true]{outline:none}
 .plan-seat.long:focus-visible{outline:3px solid #527da8}
 .plan-seat.long span{font-size:clamp(12px,3.2vw,15px)}
-
-.live{margin:24px 0;text-align:center}.live a{color:var(--navy);padding:12px;display:inline-block}
