@@ -108,12 +108,36 @@ const clock = a => new Date(a).toLocaleTimeString('en-PH',{hour:'numeric',minute
 function arrivalFor(guest){
   return stage==='Ceremony'?guest.ceremony:guest.arrival;
 }
+const companions=g=>state.guests.filter(x=>x.hostId===g.id).sort((a,b)=>a.slot-b.slot);
+let draft;
+function partyForm(g){
+  const people=[g,...companions(g)];
+  if(!draft||draft.id!==g.id||draft.stage!==stage){
+    draft={id:g.id,stage,before:people.map(x=>({id:x.id,time:arrivalFor(x)||null})),present:people.map(x=>!!arrivalFor(x))};
+    draft.present[0]=true;
+  }
+  const count=draft.present.filter(Boolean).length;
+  const diff=draft.present.some((v,i)=>v!==!!draft.before[i].time);
+  return '<fieldset class="party"><legend>'+people.length+' reserved seats · Select everyone present</legend>'+
+    people.map((x,i)=>'<label><input type="checkbox" data-slot="'+i+'" '+(draft.present[i]?'checked ':'')+(busy?'disabled':'')+'>'+esc(i?'Plus-one '+i:g.name)+(arrivalFor(x)?' · '+clock(arrivalFor(x)):'')+'</label>').join('')+
+    '</fieldset><div class="actions">'+(diff?action((draft.before.some(x=>x.time)?'Save attendance · ':'Check in ')+count+(count===1?' guest':' guests'),'party',g.id,true):'')+action('Next guest','next')+'</div>'+(pending?'<p role="alert">'+esc(pending.error)+'</p>':'');
+}
+$('selection').onchange=e=>{
+  if(!draft||e.target.dataset.slot===undefined)return;
+  const i=Number(e.target.dataset.slot);
+  draft.present[i]=e.target.checked;
+  if(i&&e.target.checked)draft.present[0]=true;
+  if(!i&&!e.target.checked)draft.present.fill(false);
+  render();
+  $('selection').querySelectorAll('input')[i]?.focus();
+};
 function info(g){
+  const extra=companions(g);
   const time=arrivalFor(g);
   const status=time?'Checked in · '+clock(time):'Awaiting arrival';
-  return `<div class="identity"><div class="name">${esc(g.name)}</div>
+  return `<div class="identity"><div class="name">${esc(g.name)}${extra.length?' <strong class="vip">+'+extra.length+'</strong>':''}</div>
     <div class="meta">${g.vip?'<strong class="vip">VIP</strong> ':''}${g.side==='Bride'?'Sheena':'Carrel'}’s side · ${g.vip?'':esc(g.grp)+' · '}#${g.number}</div></div>
-    <div class="status ${time?'arrived':''}">${status}</div>
+    <div class="status ${time?'arrived':''}">${status}${extra.length?' · '+[g,...extra].filter(arrivalFor).length+' of '+(1+extra.length)+' present':''}</div>
     ${page==='Ceremony'?'':tableButton(g.table)}`;
 }
 function action(label,act,id='',primary=false){
@@ -144,16 +168,16 @@ function render(){
   if(directory) $('filters').insertAdjacentHTML('beforeend','<div class="selects">'+options('Event','stage',['Ceremony','Reception'],stage)+options('Side','side',['Sheena','Carrel'],side)+options('Group','group',Array.from(new Set(guests.map(g=>g.grp))).sort(),group)+options('Table','table',['Table pending',...state.tables.map(t=>t.label)],table)+'</div>');
   $('issues').textContent=state.issues.join(' • ') || 'All seating assignments match the roster. No capacity issues.';
   const choice=guests.find(g=>g.id===selected);
-  $('selection').innerHTML=choice && checkin?info(choice)+'<div class="actions">'+(pending?action('Retry','retry',choice.id,true):arrivalFor(choice)?action('Undo','undo',choice.id):action('Check in','check',choice.id,true))+action('Next guest','next')+'</div>'+ (pending?'<p role="alert">'+esc(pending.error)+'</p>':''):'';
+  $('selection').innerHTML=choice && checkin&&companions(choice).length?info(choice)+partyForm(choice):choice && checkin?info(choice)+'<div class="actions">'+(pending?action('Retry','retry',choice.id,true):arrivalFor(choice)?action('Undo','undo',choice.id):action('Check in','check',choice.id,true))+action('Next guest','next')+'</div>'+ (pending?'<p role="alert">'+esc(pending.error)+'</p>':''):'';
   const q=fold($('search').value);
   if(seating) return renderTables(q);
-  const results=guests.filter(g=>fold(g.name).includes(q) && (!side||g.side===(side==='Sheena'?'Bride':'Groom')) && (!group||g.grp===group) && (!table||(g.table||'Table pending')===table) && (attendance===filters[0] || Boolean(arrivalFor(g))===(attendance===filters[2]))).sort((a,b)=>a.name.localeCompare(b.name));
-  $('list').innerHTML='<div class="sectionhead"><h2>'+(q?'Search results':'Guest list')+'</h2><span>'+results.length+' guests</span></div>'+results.map(g=>'<article class="card row">'+info(g)+(checkin && g.id!==selected?action(arrivalFor(g)?'View arrival':'Check in',arrivalFor(g)?'view':'check',g.id,!arrivalFor(g)):'')+'</article>').join('')+(results.length?'':'<p class="empty">No guests match these filters.</p>');
+  const results=guests.filter(g=>!g.plus && fold(g.name).includes(q) && (!side||g.side===(side==='Sheena'?'Bride':'Groom')) && (!group||g.grp===group) && (!table||(g.table||'Table pending')===table) && (attendance===filters[0] || [g,...companions(g)].some(x=>Boolean(arrivalFor(x))===(attendance===filters[2])))).sort((a,b)=>a.name.localeCompare(b.name));
+  $('list').innerHTML='<div class="sectionhead"><h2>'+(q?'Search results':'Guest list')+'</h2><span>'+results.length+' invitations</span></div>'+results.map(g=>'<article class="card row">'+info(g)+(checkin && g.id!==selected?companions(g).length?action('View party','view',g.id,true):action(arrivalFor(g)?'View arrival':'Check in',arrivalFor(g)?'view':'check',g.id,!arrivalFor(g)):'')+'</article>').join('')+(results.length?'':'<p class="empty">No guests match these filters.</p>');
 }
 function renderTables(q){
   const list=$('list'), html=[];
   if(q){
-    for(const t of state.tables) for(const m of t.members.filter(m=>fold(m.name).includes(q))){
+    for(const t of state.tables) for(const m of t.members.filter(m=>!state.guests.find(g=>g.id===m.id)?.plus && fold(m.name).includes(q))){
       html.push('<article class="card"><b>'+esc(m.name)+'</b><br>'+tableButton(t.label)+'</article>');
     }
     for(const g of state.guests.filter(g=>!g.table && fold(g.name).includes(q))) html.push('<article class="card">'+info(g)+'</article>');
@@ -179,7 +203,18 @@ document.addEventListener('click',async e=>{
     else displayPlan(id);
     return;
   }
-  if(act==='view'){selected=id;pending=null;render();$('selection').scrollIntoView({block:'nearest'});return;}
+  if(act==='party'&&draft){
+    busy=true;pending=null;render();
+    try{
+      await api('check',{id,stage:stage.toLowerCase(),party:draft});
+      draft=null;
+      await refresh();
+      if(!arrivalFor(state.guests.find(x=>x.id===id)))selected=null;
+    }catch(err){draft=null;pending={error:err.message};await refresh().catch(()=>{});}
+    finally{busy=false;render();}
+    return;
+  }
+  if(act==='view'){draft=null;selected=id;pending=null;render();$('selection').scrollIntoView({block:'nearest'});return;}
   if(act==='retry'&&pending)return save(pending.op,pending.id,pending.arrival,pending.eventName);
   if(act==='check'||act==='undo'){
     await save(act,id,arrivalFor(state.guests.find(g=>g.id===id)));
